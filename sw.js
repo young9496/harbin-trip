@@ -1,4 +1,4 @@
-const CACHE = 'harbin-trip-2';
+const CACHE = 'harbin-trip-3';
 const FILES = ['./', 'index.html', 'app.js', 'data.js', 'config.js', 'sync.js', 'manifest.json', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
