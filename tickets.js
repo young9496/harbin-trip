@@ -1,6 +1,8 @@
 // E-tickets: shared through Supabase (passcode required), copied onto each phone for offline use.
 const TICKET_TEXT = {
-  add:['＋ 添加电子票（图片或PDF）','＋ Add e-ticket (image or PDF)'], load:['🔄 下载/更新电子票','🔄 Load / update tickets'],
+  add:['＋ 新相册（选图片或PDF）','＋ New album (pick image or PDF)'],
+  more:['＋ 添加到此相册','＋ Add to this album'], album:['相册名称（例如：冰雪大世界）','Album name (e.g. Ice and Snow World)'],
+  other:['其他','Other'], load:['🔄 下载/更新电子票','🔄 Load / update tickets'],
   none:['这台手机还没有电子票。','No tickets on this phone yet.'], busy:['处理中…','Working…'],
   view:['查看','View'], close:['关闭','Close'], save:['分享 / 保存','Share / save'],
   name:['给这张票起个名字','Name this ticket'],
@@ -12,6 +14,11 @@ const TICKET_TEXT = {
 };
 const MAX_BYTES = 3 * 1024 * 1024;
 let tickets = [], ticketsBusy = false;
+const openAlbums = new Set(), urls = new Map();
+// the album is kept in front of the ticket name, on its own line
+const albumOf = t => t.name.includes('\n') ? t.name.split('\n')[0] : '';
+const titleOf = t => t.name.split('\n').pop();
+const urlOf = t => urls.get(t.id) || urls.set(t.id, URL.createObjectURL(t.blob)).get(t.id);
 
 // phone copy (IndexedDB, because files are too big for localStorage)
 function store(mode, job) {
@@ -84,7 +91,7 @@ const loadTickets = () => ticketJob(async () => {
   if (code) await syncTickets(code);
 });
 
-function addTicket() {
+function addTicket(album) {
   const input = el('input', {type:'file', accept:'image/*,application/pdf'});
   input.onchange = () => ticketJob(async () => {
     const file = input.files[0];
@@ -92,11 +99,14 @@ function addTicket() {
     if (file.type !== 'application/pdf' && !file.type.startsWith('image/')) return alert(text(TICKET_TEXT.type));
     const blob = await shrink(file);
     if (blob.size > MAX_BYTES) return alert(text(TICKET_TEXT.big));
-    const name = (prompt(text(TICKET_TEXT.name), file.name.replace(/\.[^.]+$/, '')) || '').trim().slice(0, 200);
+    const group = album ?? (prompt(text(TICKET_TEXT.album)) || '').trim().slice(0, 80);
+    if (album === undefined && !group) return;
+    const name = (prompt(text(TICKET_TEXT.name), file.name.replace(/\.[^.]+$/, '')) || '').trim().slice(0, 100);
     if (!name) return;
     const code = askCode(UI.askSave);
     if (!code) return;
-    await rpc('add_ticket', {p_code:code, p_name:name, p_mime:blob.type, p_data:await toBase64(blob)});
+    await rpc('add_ticket', {p_code:code, p_name:group ? group + '\n' + name : name, p_mime:blob.type, p_data:await toBase64(blob)});
+    openAlbums.add(group);
     await syncTickets(code);
   });
   input.click();
@@ -113,28 +123,46 @@ const removeTicket = id => {
 };
 
 function viewTicket(t) {
-  const url = URL.createObjectURL(t.blob);
-  const file = new File([t.blob], t.name + (t.mime === 'application/pdf' ? '.pdf' : '.jpg'), {type:t.mime});
+  const url = urlOf(t), name = titleOf(t);
+  const file = new File([t.blob], name + (t.mime === 'application/pdf' ? '.pdf' : '.jpg'), {type:t.mime});
   const dlg = $('dlg');
   const body = t.mime.startsWith('image/')
-    ? el('img', {src:url, alt:t.name, className:'ticket'})
+    ? el('img', {src:url, alt:name, className:'ticket'})
     : el('p', {}, el('a', {href:url, target:'_blank', textContent:'📄 PDF — ' + text(TICKET_TEXT.view)}));
-  $('form').replaceChildren(el('h2', {textContent:t.name}), body, el('div', {className:'row'},
+  $('form').replaceChildren(el('h2', {textContent:name}), body, el('div', {className:'row'},
     navigator.canShare?.({files:[file]}) && btn(text(TICKET_TEXT.save), () => navigator.share({files:[file]}).catch(() => {})),
     btn(text(TICKET_TEXT.close), () => dlg.close())));
-  dlg.addEventListener('close', () => URL.revokeObjectURL(url), {once:true});
   dlg.showModal();
 }
 
-function renderTickets(main) {
-  main.replaceChildren(...tickets.map(t => el('div', {className:'card'},
-    el('h2', {textContent:(t.mime === 'application/pdf' ? '📄 ' : '🖼️ ') + t.name}),
+function ticketItem(t) {
+  const image = t.mime.startsWith('image/');
+  return el('div', {className:'item'},
+    el('strong', {textContent:(image ? '' : '📄 ') + titleOf(t)}),
+    image && el('img', {src:urlOf(t), alt:titleOf(t), className:'ticket', onclick:() => viewTicket(t)}),
     el('div', {className:'row'},
       btn(text(TICKET_TEXT.view), () => viewTicket(t)),
-      editing && btn(text(UI.del), () => removeTicket(t.id))))));
+      editing && btn(text(UI.del), () => removeTicket(t.id))));
+}
+
+// one collapsible card per album: tap the title to show its tickets, tap again to hide
+function albumCard(album, list) {
+  const open = openAlbums.has(album);
+  const title = (open ? '▾ ' : '▸ ') + (album || text(TICKET_TEXT.other)) + ` (${list.length})`;
+  const head = btn(title, () => { open ? openAlbums.delete(album) : openAlbums.add(album); render(); }, 'album');
+  head.setAttribute('aria-expanded', open);
+  return el('div', {className:'card'}, head,
+    ...(open ? list.map(ticketItem) : []),
+    open && !ticketsBusy && el('div', {className:'row'}, btn(text(TICKET_TEXT.more), () => addTicket(album))));
+}
+
+function renderTickets(main) {
+  const albums = new Map();
+  for (const t of tickets) albums.set(albumOf(t), [...(albums.get(albumOf(t)) || []), t]);
+  main.replaceChildren(...[...albums].map(([album, list]) => albumCard(album, list)));
   if (!tickets.length) main.append(el('p', {className:'alt', textContent:text(TICKET_TEXT.none)}));
   if (ticketsBusy) return main.append(el('p', {className:'alt', textContent:text(TICKET_TEXT.busy)}));
-  main.append(btn(text(TICKET_TEXT.add), addTicket, 'add'),
+  main.append(btn(text(TICKET_TEXT.add), () => addTicket(), 'add'),
     el('div', {className:'row'}, btn(text(TICKET_TEXT.load), loadTickets)));
 }
 
