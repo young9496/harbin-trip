@@ -9,7 +9,17 @@ const UI = {
   copied:['已复制。发给同伴，让他们点“导入分享码”。','Copied. Send it to your group; they tap "Import share code".'],
   paste:['粘贴分享码（会替换本机内容）','Paste the share code (replaces what is on this phone)'],
   bad:['分享码无效','Invalid share code'], resetSure:['放弃本机所有修改？','Discard all changes on this phone?'],
-  nosave:['本机无法保存修改','This phone cannot save changes']
+  nosave:['本机无法保存修改','This phone cannot save changes'],
+  sync:['☁️ 保存并同步','☁️ Save & sync'], refresh:['🔄 刷新','🔄 Refresh'],
+  askSave:['请输入群组密码','Enter the group passcode'],
+  askView:['输入群组密码可查看司机和酒店信息（可留空）','Enter the group passcode to see driver and hotel details (or leave blank)'],
+  badCode:['密码错误','Wrong passcode'],
+  clash:['别人也修改了以下内容。确定：放弃你在这些部分的修改并同步其他内容。取消：暂不保存。','Someone else also changed these. OK: drop your changes there and sync the rest. Cancel: save nothing for now.'],
+  synced:['已保存，大家刷新后可看到。','Saved. Others see it when they refresh.'],
+  updated:['已是最新','Up to date'],
+  kept:['已更新。你未保存的修改仍保留在本机。','Updated. Your unsaved changes are still on this phone.'],
+  again:['刚刚有人保存了，请再点一次。','Someone just saved. Tap again.'],
+  offline:['无法连接，请检查网络后再试。修改仍在本机。','Cannot connect. Check your internet and try again. Your changes are still on this phone.']
 };
 
 let lang = 'both', tab = 'days', editing = false;
@@ -99,6 +109,8 @@ function render() {
   const main = $('main');
   main.replaceChildren(...list.map((item, i) => card(item, list, i)));
   main.append(btn(text(UI.add), () => openForm(list, -1), 'add'));
+  if (typeof syncReady === 'function' && syncReady()) main.append(el('div', {className:'row'},
+    btn(text(UI.sync), saveAndSync), btn(text(UI.refresh), refresh)));
   if (editing) main.append(el('div', {className:'row'},
     btn(text(UI.share), shareCode), btn(text(UI.load), loadCode), btn(text(UI.reset), reset)));
 }
@@ -152,10 +164,11 @@ function loadCode() {
 function reset() {
   if (!confirm(text(UI.resetSure))) return;
   state = clone(DEFAULTS);
-  try { localStorage.removeItem(KEY); } catch (e) {}
+  try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '-sync'); } catch (e) {}
   render();
 }
 
 $('editBtn').onclick = () => { editing = !editing; render(); };
 render();
+addEventListener('load', () => { render(); autoPull(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
