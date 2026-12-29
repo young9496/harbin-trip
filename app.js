@@ -2,7 +2,7 @@ const KEY = 'harbin-trip-v1';
 const $ = id => document.getElementById(id);
 const UI = {
   title:['哈尔滨冰雪之旅','Harbin Winter Trip'], days:['📅 行程','📅 Days'], transport:['🚄 交通','🚄 Travel'],
-  packing:['🧳 装备','🧳 Packing'], tips:['❄️ 贴士','❄️ Tips'], edit:['编辑','Edit'], finish:['完成','Done'],
+  packing:['🧳 装备','🧳 Packing'], tips:['❄️ 贴士','❄️ Tips'], tickets:['🎫 票据','🎫 Tickets'], edit:['编辑','Edit'], finish:['完成','Done'],
   add:['＋ 添加','＋ Add'], del:['删除','Delete'], up:['上移','Up'], down:['下移','Down'], change:['修改','Change'],
   save:['保存','Save'], cancel:['取消','Cancel'], sure:['确定删除？','Delete this item?'],
   share:['复制分享码','Copy share code'], load:['导入分享码','Import share code'], reset:['恢复原始行程','Reset to original'],
@@ -103,10 +103,11 @@ function render() {
     try { localStorage.setItem(KEY + '-lang', lang); } catch (e) {}
     render();
   }));
-  $('nav').replaceChildren(...['days','transport','packing','tips'].map(k =>
-    btn(lang === 'en' ? UI[k][1] : UI[k][0], () => { tab = k; render(); scrollTo(0, 0); }, k === tab ? 'on' : '')));
-  const list = state[tab];
+  $('nav').replaceChildren(...['days','transport','tickets','packing','tips'].map(k =>
+    btn(lang === 'en' ? UI[k][1] : UI[k][0], () => { tab = k; render(); scrollTo(0, 0); if (k === 'tickets') openTickets(); }, k === tab ? 'on' : '')));
   const main = $('main');
+  if (tab === 'tickets') return renderTickets(main);
+  const list = state[tab];
   main.replaceChildren(...list.map((item, i) => card(item, list, i)));
   main.append(btn(text(UI.add), () => openForm(list, -1), 'add'));
   if (typeof syncReady === 'function' && syncReady()) main.append(el('div', {className:'row'},

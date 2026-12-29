@@ -1,5 +1,5 @@
-const CACHE = 'harbin-trip-3';
-const FILES = ['./', 'index.html', 'app.js', 'data.js', 'config.js', 'sync.js', 'manifest.json', 'icon-180.png', 'icon-512.png'];
+const CACHE = 'harbin-trip-4';
+const FILES = ['./', 'index.html', 'app.js', 'data.js', 'config.js', 'sync.js', 'tickets.js', 'manifest.json', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
