@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12385c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="哈尔滨之旅">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>哈尔滨冰雪之旅 Harbin Winter Trip</title>
+<style>
+:root{--bg:#eef4fa;--card:#fff;--ink:#14283a;--mute:#5d7285;--brand:#12385c;--accent:#d8473f;--line:#d9e4ee}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1722;--card:#172636;--ink:#e8f1f9;--mute:#98afc4;--brand:#0f2c48;--accent:#ff6b62;--line:#27405a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",Roboto,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:2;background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:8px}
+header h1{font-size:17px;margin:0;flex:1}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;min-height:40px}
+header button{background:transparent;color:#fff;border-color:#ffffff66;font-size:14px}
+header button.on{background:#fff;color:#12385c}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;border:1px solid var(--line)}
+.card.today{border:2px solid var(--accent)}
+.date{color:var(--accent);font-weight:700;font-size:14px}
+h2{font-size:17px;margin:2px 0 6px}
+.body{white-space:pre-line;margin:0;overflow-wrap:anywhere}
+.alt{color:var(--mute);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row button{font-size:14px}
+label.check{display:flex;gap:10px;align-items:flex-start;flex:1;min-height:32px}
+label.check input{width:22px;height:22px;flex:none}
+.done span{text-decoration:line-through;color:var(--mute)}
+.add{width:100%;border-style:dashed}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;color:var(--mute);font-size:13px;min-height:60px}
+nav button.on{color:var(--accent);font-weight:700}
+dialog{width:min(560px,94vw);border:0;border-radius:16px;background:var(--card);color:var(--ink);padding:16px}
+dialog::backdrop{background:#0008}
+dialog label{display:block;font-size:13px;color:var(--mute);margin-top:8px}
+dialog input,dialog textarea{width:100%;font:inherit;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><span id="langs"></span><button id="editBtn"></button></header>
+<main id="main"></main>
+<nav id="nav"></nav>
+<dialog id="dlg"><form method="dialog" id="form"></form></dialog>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
